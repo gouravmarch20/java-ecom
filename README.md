@@ -1,16 +1,44 @@
 # FakeCommerce
 
-FakeCommerce is a REST API for an e-commerce store. It is built with Spring Boot 4.1, Java 21, MySQL, JPA/Hibernate and Flyway, and is monitored with New Relic.
+FakeCommerce is a full-stack e-commerce project — a Spring Boot REST API backend and a React + TypeScript frontend — kept together in one repo.
 
-## Running
-
-Start MySQL on `localhost:3306` first. The database `fakecommerce` is created automatically, and Flyway runs the migrations on startup.
-
-```bash
-./gradlew bootRun
+```
+java-ecom/
+├── backend/              ← Spring Boot API (Java 21, MySQL, Redis, Flyway, New Relic)
+│   ├── src/
+│   ├── build.gradle
+│   ├── gradlew
+│   ├── compose.yaml      ← Redis
+│   └── docker-compose.yml ← ELK stack
+└── frontend/             ← React + TypeScript UI (Vite, Tailwind CSS)
+    ├── src/
+    └── package.json
 ```
 
-`bootRun` attaches the New Relic agent from `newrelic/newrelic.jar`. Set your license key in the environment first, for example `export NEW_RELIC_LICENSE_KEY=...`. Without it the app still runs, but sends nothing to New Relic.
+## Running the project
+
+### 1. Backend
+
+Start MySQL on `localhost:3306` and Redis on `localhost:6379` first (or `cd backend && docker compose -f compose.yaml up -d` for Redis). The database `fakecommerce` is created automatically, and Flyway runs the migrations on startup.
+
+```bash
+cd backend
+./gradlew bootRun
+# API available at http://localhost:8080
+```
+
+`bootRun` attaches the New Relic agent from `newrelic/newrelic.jar`. Set your license key in the environment first (`export NEW_RELIC_LICENSE_KEY=...`). Without it the app still runs, but sends nothing to New Relic.
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+# UI available at http://localhost:5173
+```
+
+All `/api/*` requests are proxied to `http://localhost:8080` via the Vite dev config — no CORS setup needed.
 
 ### Development seed data
 
@@ -29,7 +57,7 @@ To reset the dev database, drop it and restart the app. The app recreates the da
 DROP DATABASE fakecommerce;
 ```
 
-The seed script uses `INSERT IGNORE` with fixed ids, so rows that already exist are skipped. Flyway re-runs it only when the file changes.
+---
 
 ## Response format
 

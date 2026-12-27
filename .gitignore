@@ -1,14 +1,6 @@
-# Environment variables
-.env
-.env.local
-.env.*.local
-
-# Build and dependencies
-build/
-.gradle/
-dist/
-*.jar
-!newrelic/newrelic.jar
+# OS
+.DS_Store
+Thumbs.db
 
 # IDE
 .idea/
@@ -16,29 +8,24 @@ dist/
 *.swp
 *.swo
 *~
-.DS_Store
 
-# Logs
+# Backend
+backend/.env
+backend/.env.local
+backend/.env.*.local
+backend/build/
+backend/.gradle/
+backend/*.jar
+!backend/newrelic/newrelic.jar
+backend/logs/
+backend/newrelic/logs/
+backend/target/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Misc
 *.log
-logs/
-newrelic_agent.log
-newrelic/logs/
-newrelic/logs/
-
-# Database
 *.db
-
-# Maven
-target/
-pom.xml.tag
-pom.xml.releaseBackup
-
-# New Relic (except config)
-newrelic/logs/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# VS Code Code Runner temp files
 tempCodeRunnerFile.*
