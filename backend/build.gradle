@@ -53,6 +53,7 @@ tasks.named('bootRun') {
         '-javaagent:newrelic/newrelic.jar',
         '-Dnewrelic.config.file=newrelic.yml'
     ]
+    environment 'SPRING_PROFILES_ACTIVE', System.getenv('SPRING_PROFILES_ACTIVE') ?: 'dev'
 }
 
 tasks.named('bootJar') {

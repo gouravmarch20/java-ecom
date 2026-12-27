@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useApi } from '../hooks/useApi'
-import { getAllProducts, getProductsByCategory, getLinkedCategories, createProduct, deleteProduct } from '../api/products'
+import { getAllProducts, getProductsByCategory, getLinkedCategories, createProduct, deleteProduct, searchProducts } from '../api/products'
 import { getAllCategories } from '../api/categories'
 import ProductCard from '../components/ProductCard'
 import Spinner from '../components/Spinner'
@@ -12,6 +12,16 @@ export default function ProductsPage() {
   const [showModal, setShowModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Debounce search input by 400ms
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => setDebouncedQuery(searchQuery.trim()), 400)
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current) }
+  }, [searchQuery])
 
   const { data: allProducts, loading, error, refetch } = useApi(getAllProducts)
   const { data: linkedCategories } = useApi(getLinkedCategories)
@@ -23,8 +33,16 @@ export default function ProductsPage() {
       [activeCategory]
     )
 
-  const products = activeCategory === 'all' ? allProducts : filteredProducts
-  const isLoading = activeCategory === 'all' ? loading : filterLoading
+  const { data: searchResults, loading: searchLoading } =
+    useApi(
+      () => debouncedQuery ? searchProducts(debouncedQuery) : Promise.resolve(null),
+      [debouncedQuery]
+    )
+
+  // Priority: search > category filter > all
+  const isSearching = debouncedQuery.length > 0
+  const products = isSearching ? searchResults : (activeCategory === 'all' ? allProducts : filteredProducts)
+  const isLoading = isSearching ? searchLoading : (activeCategory === 'all' ? loading : filterLoading)
 
   const [form, setForm] = useState({
     title: '', description: '', price: '', categoryId: '', image: '', rating: '',
@@ -80,24 +98,56 @@ export default function ProductsPage() {
         </button>
       </div>
 
-      {/* Category filter tabs */}
-      <div className="flex flex-wrap gap-2 mb-6">
-        <button
-          onClick={() => setActiveCategory('all')}
-          className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${activeCategory === 'all' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-        >
-          All
-        </button>
-        {linkedCategories?.map((cat) => (
+      {/* Search bar */}
+      <div className="relative mb-4">
+        <span className="absolute inset-y-0 left-3 flex items-center text-gray-400 pointer-events-none">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 0 5 11a6 6 0 0 0 12 0z" />
+          </svg>
+        </span>
+        <input
+          type="text"
+          placeholder="Search products by name or description…"
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          className="w-full pl-9 pr-9 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        />
+        {searchQuery && (
           <button
-            key={cat}
-            onClick={() => setActiveCategory(cat)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${activeCategory === cat ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            onClick={() => setSearchQuery('')}
+            className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600"
           >
-            {cat}
+            ✕
           </button>
-        ))}
+        )}
       </div>
+
+      {/* Category filter tabs — hidden while searching */}
+      {!isSearching && (
+        <div className="flex flex-wrap gap-2 mb-6">
+          <button
+            onClick={() => setActiveCategory('all')}
+            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${activeCategory === 'all' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+          >
+            All
+          </button>
+          {linkedCategories?.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(cat)}
+              className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${activeCategory === cat ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {isSearching && (
+        <p className="text-sm text-gray-500 mb-4">
+          {isLoading ? 'Searching…' : `${products?.length ?? 0} result${products?.length === 1 ? '' : 's'} for "${debouncedQuery}"`}
+        </p>
+      )}
 
       {error && <ErrorBanner message={error} />}
       {isLoading ? (

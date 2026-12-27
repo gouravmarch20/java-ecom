@@ -81,6 +81,14 @@ public class ProductController {
         return ResponseEntity.ok(ApiResponse.success(products, "Products fetched successfully"));
     }
 
+    @GetMapping("/query")
+    public ResponseEntity<ApiResponse<List<GetProductResponseDto>>> searchProducts(@RequestParam("q") String query) {
+        logger.info("Full-text searching products with query: {}", query);
+        List<GetProductResponseDto> products = productService.searchProducts(query);
+        logger.debug("Found {} products matching query: {}", products.size(), query);
+        return ResponseEntity.ok(ApiResponse.success(products, "Products fetched successfully"));
+    }
+
     @GetMapping("/categories")
     public ResponseEntity<ApiResponse<List<String>>> getAllCategories() {
         logger.info("Fetching all categories");

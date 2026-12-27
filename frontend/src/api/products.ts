@@ -15,6 +15,9 @@ export const getProductsByCategory = (categoryName: string) =>
 
 export const getLinkedCategories = () => apiFetch<string[]>(`${BASE}/categories`)
 
+export const searchProducts = (query: string) =>
+  apiFetch<Product[]>(`${BASE}/query?q=${encodeURIComponent(query)}`)
+
 export const createProduct = (body: {
   title: string
   description: string

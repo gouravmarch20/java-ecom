@@ -76,6 +76,7 @@ public class ProductService {
             @CacheEvict(cacheNames = ProductCacheNames.PRODUCTS, allEntries = true),
             @CacheEvict(cacheNames = ProductCacheNames.PRODUCTS_BY_CATEGORY, allEntries = true),
             @CacheEvict(cacheNames = ProductCacheNames.LINKED_CATEGORIES, allEntries = true),
+            @CacheEvict(cacheNames = ProductCacheNames.PRODUCT_SEARCH, allEntries = true),
             @CacheEvict(cacheNames = CategoryCacheNames.CATEGORY_PRODUCT_COUNT, key = "#requestDto.categoryId")
     })
     public GetProductWithDetailsResponseDto createProduct(CreateProductRequestDto requestDto) {
@@ -107,6 +108,7 @@ public class ProductService {
             @CacheEvict(cacheNames = ProductCacheNames.PRODUCT_WITH_DETAILS_BY_ID, key = "#id"),
             @CacheEvict(cacheNames = ProductCacheNames.PRODUCTS_BY_CATEGORY, allEntries = true),
             @CacheEvict(cacheNames = ProductCacheNames.LINKED_CATEGORIES, allEntries = true),
+            @CacheEvict(cacheNames = ProductCacheNames.PRODUCT_SEARCH, allEntries = true),
             @CacheEvict(cacheNames = CategoryCacheNames.CATEGORY_PRODUCT_COUNT, allEntries = true)
     })
     public void deleteProduct(Long id) {
@@ -127,5 +129,13 @@ public class ProductService {
     public List<String> getAllCategories() {
         log.info("DB HIT --- loading linked category names from database");
         return productRepository.getAllLinkedCategories();
+    }
+
+    @Cacheable(cacheNames = ProductCacheNames.PRODUCT_SEARCH, key = "#query.toLowerCase()")
+    public List<GetProductResponseDto> searchProducts(String query) {
+        log.info("DB HIT --- searching products for query='{}'", query);
+        return productRepository.searchByTitleOrDescription(query).stream()
+                .map(this::toResponseDto)
+                .toList();
     }
 }
