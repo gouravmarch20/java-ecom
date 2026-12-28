@@ -2,14 +2,14 @@ package com.example.FakeCommerce.dtos;
 
 import java.math.BigDecimal;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-@Data
-@EqualsAndHashCode(callSuper = false)
+@Getter
+@Setter
 @SuperBuilder
 // @SuperBuilder + @NoArgsConstructor together without @AllArgsConstructor causes a Lombok compile error — because SuperBuilder internally expects an all-args constructor to exist when you manually add a no-args one. So both are required together.
 

@@ -65,6 +65,13 @@ public class CategoryService {
     public void deleteCategory(Long id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category with id " + id + " not found"));
+        long productCount = productRepository.countByCategory_Id(id);
+        if (productCount > 0) {
+            throw new ResourceDeletionException(
+                "Cannot delete category \"" + category.getName() + "\" — it has " + productCount +
+                " product" + (productCount == 1 ? "" : "s") + " linked to it. Reassign or delete them first."
+            );
+        }
         categoryRepository.delete(category);
     }
 }

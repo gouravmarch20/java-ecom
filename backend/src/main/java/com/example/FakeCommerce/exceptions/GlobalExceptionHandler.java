@@ -49,6 +49,13 @@ public class GlobalExceptionHandler {
                         .build());
     }
 
+    // handles ResourceDeletionException → 409
+    @ExceptionHandler(ResourceDeletionException.class)
+    public ResponseEntity<ApiResponse<Void>> handleResourceDeletionException(ResourceDeletionException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(ex.getMessage(), "Conflict"));
+    }
+
     // handles DB UNIQUE/foreign-key violations → 409. The driver's message leaks the SQL
     // and table internals, so we return a short, clean message instead.
     @ExceptionHandler(DataIntegrityViolationException.class)

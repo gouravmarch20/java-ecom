@@ -3,10 +3,12 @@ package com.example.FakeCommerce.dtos;
 import com.example.FakeCommerce.enums.OrderItemAction;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
-@Data
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
