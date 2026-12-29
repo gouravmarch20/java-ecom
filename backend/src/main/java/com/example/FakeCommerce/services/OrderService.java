@@ -42,6 +42,7 @@ public class OrderService {
 
     public List<GetOrderResponseDto> getAllOrders() {
         List<Order> orders = orderRepository.findAll();
+        log.info("DB HIT --- orderRepository.findAll() returned {} orders", orders.size());
         return orderAdapter.mapToGetOrderResponseDtos(orders);
     }
 
@@ -92,27 +93,27 @@ public class OrderService {
 
         return orderAdapter.mapToGetOrderResponseDto(order);
     }
-    
 
-    
-        @Transactional
-public  GetOrderResponseDto updateOrder(Long id , UpdateOrderRequestDto updateOrderRequestDto){
-    Order order = orderRepository.findById(id)   .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
+    @Transactional
+    public GetOrderResponseDto updateOrder(Long id, UpdateOrderRequestDto updateOrderRequestDto) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
 
-          if(updateOrderRequestDto.getStatus() != null) {
+        if (updateOrderRequestDto.getStatus() != null) {
             order.setStatus(updateOrderRequestDto.getStatus());
             orderRepository.save(order);
         }
-                 if(updateOrderRequestDto.getOrderItems() != null) {
-            List<Long> productIds = updateOrderRequestDto.getOrderItems().stream().map(item -> item.getProductId()).collect(Collectors.toList());
+        if (updateOrderRequestDto.getOrderItems() != null) {
+            List<Long> productIds = updateOrderRequestDto.getOrderItems().stream().map(item -> item.getProductId())
+                    .collect(Collectors.toList());
 
             List<Product> products = productRepository.findAllById(productIds);
 
             Map<Long, Product> productMap = products.stream()
-                .collect(Collectors.toMap(p -> p.getId(), Function.identity()));
-            
-            for(var pid : productIds) {
-                if(!productMap.containsKey(pid)) {
+                    .collect(Collectors.toMap(p -> p.getId(), Function.identity()));
+
+            for (var pid : productIds) {
+                if (!productMap.containsKey(pid)) {
                     throw new ResourceNotFoundException("Product not found with id: " + pid);
                 }
             }
@@ -121,39 +122,39 @@ public  GetOrderResponseDto updateOrder(Long id , UpdateOrderRequestDto updateOr
             List<OrderProducts> toDelete = new ArrayList<>();
 
             Map<Long, OrderProducts> existingItems = orderproductsRepository.findOrderWithProduct(order)
-                .stream().collect(Collectors.toMap(op -> op.getProduct().getId(), Function.identity()));
+                    .stream().collect(Collectors.toMap(op -> op.getProduct().getId(), Function.identity()));
 
-            for(OrderItemActionDto itemAction : updateOrderRequestDto.getOrderItems()) {
+            for (OrderItemActionDto itemAction : updateOrderRequestDto.getOrderItems()) {
                 Product product = productMap.get(itemAction.getProductId());
 
                 OrderProducts existing = existingItems.get(product.getId());
 
-                switch(itemAction.getAction()) {
+                switch (itemAction.getAction()) {
                     case ADD -> {
-                        if(existing != null) {
+                        if (existing != null) {
                             int addQty = (itemAction.getQuantity() != null ? itemAction.getQuantity() : 1);
                             existing.setQuantity(existing.getQuantity() + addQty);
                             toSave.add(existing);
                         } else {
                             OrderProducts newItem = OrderProducts
-                                                    .builder()
-                                                    .order(order)
-                                                    .product(product)
-                                                    .quantity(itemAction.getQuantity() != null ? itemAction.getQuantity() : 1)
-                                                    .build();
+                                    .builder()
+                                    .order(order)
+                                    .product(product)
+                                    .quantity(itemAction.getQuantity() != null ? itemAction.getQuantity() : 1)
+                                    .build();
                             existingItems.put(product.getId(), newItem);
                             toSave.add(newItem);
                         }
                     }
                     case REMOVE -> {
-                        if(existing == null) {
+                        if (existing == null) {
                             throw new ResourceNotFoundException("Product not found with id: " + product.getId());
                         }
                         toDelete.add(existing);
                         existingItems.remove(product.getId());
                     }
                     case INCREMENT -> {
-                        if(existing == null) {
+                        if (existing == null) {
                             throw new ResourceNotFoundException("Product not found with id: " + product.getId());
                         }
                         existing.setQuantity(existing.getQuantity() + 1);
@@ -161,10 +162,10 @@ public  GetOrderResponseDto updateOrder(Long id , UpdateOrderRequestDto updateOr
 
                     }
                     case DECREMENT -> {
-                        if(existing == null) {
+                        if (existing == null) {
                             throw new ResourceNotFoundException("Product not found with id: " + product.getId());
                         }
-                        if(existing.getQuantity() <= 1) {
+                        if (existing.getQuantity() <= 1) {
                             toDelete.add(existing);
                             existingItems.remove(product.getId());
                         } else {
@@ -172,44 +173,45 @@ public  GetOrderResponseDto updateOrder(Long id , UpdateOrderRequestDto updateOr
                             toSave.add(existing);
                         }
 
-                        
                     }
                 }
-                
+
             }
 
-            if(!toSave.isEmpty()) {
+            if (!toSave.isEmpty()) {
                 orderproductsRepository.saveAll(toSave);
             }
-            if(!toDelete.isEmpty()) {
+            if (!toDelete.isEmpty()) {
                 orderproductsRepository.deleteAll(toDelete);
             }
-            
+
         }
 
-                return  orderAdapter.mapToGetOrderResponseDto(order);
-}
-    public  GetOrderSummaryResponseDto getOrderSummary(Long id){
-        Order order = orderRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
-        List <OrderProducts> orderProducts = orderproductsRepository.findOrderWithProduct(order);
-        List <OrderItemResponseDto> items = orderAdapter.mapToOrderItemResponseDto(orderProducts);
+        return orderAdapter.mapToGetOrderResponseDto(order);
+    }
+
+    public GetOrderSummaryResponseDto getOrderSummary(Long id) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
+        List<OrderProducts> orderProducts = orderproductsRepository.findOrderWithProduct(order);
+        List<OrderItemResponseDto> items = orderAdapter.mapToOrderItemResponseDto(orderProducts);
         int totalItems = orderProducts.stream()
-            .filter(op -> op != null)
-            .mapToInt(op -> op.getQuantity())
-            .sum();
-                BigDecimal totalPrice = orderProducts.stream()
-            .filter(op -> op != null)
-            .map(op -> op.getProduct().getPrice().multiply(BigDecimal.valueOf(op.getQuantity())))
-            .reduce(BigDecimal.ZERO, (acc, price) -> acc.add(price));
+                .filter(op -> op != null)
+                .mapToInt(op -> op.getQuantity())
+                .sum();
+        BigDecimal totalPrice = orderProducts.stream()
+                .filter(op -> op != null)
+                .map(op -> op.getProduct().getPrice().multiply(BigDecimal.valueOf(op.getQuantity())))
+                .reduce(BigDecimal.ZERO, (acc, price) -> acc.add(price));
 
         return GetOrderSummaryResponseDto.builder()
-            .id(order.getId())
-            .status(order.getStatus())
-            .items(items)
-            .totalItems(totalItems)
-            .totalPrice(totalPrice)
-            .createdAt(order.getCreatedAt())
-            .updatedAt(order.getUpdatedAt())
-            .build();
+                .id(order.getId())
+                .status(order.getStatus())
+                .items(items)
+                .totalItems(totalItems)
+                .totalPrice(totalPrice)
+                .createdAt(order.getCreatedAt())
+                .updatedAt(order.getUpdatedAt())
+                .build();
     }
 }

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.example.FakeCommerce.cache.CategoryCacheNames;
 import com.example.FakeCommerce.dtos.CreateCategoryRequestDto;
+import com.example.FakeCommerce.exceptions.ResourceDeletionException;
 import com.example.FakeCommerce.exceptions.ResourceNotFoundException;
 import com.example.FakeCommerce.repositories.CategoryRepository;
 import com.example.FakeCommerce.repositories.ProductRepository;
